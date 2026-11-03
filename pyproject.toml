@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "learn-python"
-version = "2.0.0"
-description = "Enterprise-grade CPython internals, advanced concurrency, runtime metaprogramming, and architectural reference manual"
+version = "2.1.0"
+description = "Learn Python from first program to CPython internals: a 7-stage guide with a FastAPI starter project and an internals lab"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [
     { name = "Manthanank", email = "manthanank@users.noreply.github.com" }
@@ -31,46 +31,55 @@ classifiers = [
     "Topic :: Software Development :: Interpreters",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Operating System :: OS Independent"
 ]
 dependencies = [
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
-    "pydantic>=2.10.0",
-    "rich>=13.9.0",
-    "starlette>=0.41.0"
+    "fastapi>=0.162.0",
+    "uvicorn[standard]>=0.54.0",
+    "pydantic>=2.14.0",
+    "rich>=15.0.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3.0",
-    "pytest-cov>=6.0.0",
-    "pytest-asyncio>=0.24.0",
-    "httpx>=0.28.0",
-    "ruff>=0.8.0",
-    "mypy>=1.13.0"
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.4.0",
+    "pytest-cov>=7.1.0",
+    "httpx2>=2.16.0",
+    "ruff>=0.17.0",
 ]
 
 [project.scripts]
 learn-python = "src.cli:main"
 
-[tool.pytest.ini_options]
-minversion = "8.0"
-addopts = "-ra -q --strict-markers"
-testpaths = ["tests"]
-python_files = ["test_*.py"]
-python_classes = ["Test*"]
-python_functions = ["test_*"]
+# pytest reads its settings from pytest.ini.
+
+[tool.setuptools.packages.find]
+include = ["app*", "src*"]
 
 [tool.coverage.run]
-source = ["src"]
+source = ["app", "src"]
 omit = ["tests/*", "src/cli.py"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
 select = ["E", "F", "W", "C90", "I", "N", "UP", "B", "A", "C4", "PT", "RET", "SIM"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# The C3/MRO demo defines one-line classes named after the textbook example.
+"src/api/app.py" = ["E701", "E742"]
+"tests/*" = ["E701", "E742"]
+# The factory nests one small handler per route; each is simple on its own.
+"app/main.py" = ["C901"]
+# str+Enum keeps str(member) == "TaskState.X", which the lab's output relies on.
+"src/runtime/event_loop.py" = ["UP042"]
+# Metaclass methods conventionally name their first argument mcs.
+"src/runtime/metaprogramming.py" = ["N804"]

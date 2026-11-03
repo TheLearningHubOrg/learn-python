@@ -1,31 +1,71 @@
-name: CI Test Suite
+name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Must match EXPOSE in the Dockerfile and the port the process listens on.
+  APP_PORT: "8000"
+  HEALTH_PATH: "/health"
 
 jobs:
   test:
+    name: Install, test, build (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
-
+        python: ["3.12", "3.13", "3.14"]
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Test
+        run: pytest -q
+      - name: Build check (byte-compile every module)
+        run: python -m compileall -q .
 
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v5
-      with:
-        python-version: ${{ matrix.python-version }}
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -e ".[dev]"
-
-    - name: Run pytest
-      run: |
-        pytest -v --cov=src --cov-report=term-missing
+  docker:
+    name: Docker image builds and answers on APP_PORT
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: guide-app:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke test the container
+        run: |
+          docker run -d --name app -p 8080:${APP_PORT} guide-app:ci
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://localhost:8080${HEALTH_PATH}" > /dev/null; then
+              echo "Container answered on port ${APP_PORT}"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs app
+          exit 1

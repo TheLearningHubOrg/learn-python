@@ -30,7 +30,7 @@ def test_validated_field_descriptor():
     with pytest.raises(TypeError):
         user.age = "not-an-int"  # type: ignore
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be <= 120"):
         user.age = 150
 
 

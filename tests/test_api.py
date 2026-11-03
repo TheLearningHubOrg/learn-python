@@ -42,7 +42,14 @@ def test_api_runtime_endpoints():
     assert res_loop.json()["total_ticks"] > 0
 
 
-def test_api_sandbox_execution():
+def test_api_sandbox_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("LEARN_PYTHON_ENABLE_SANDBOX", raising=False)
+    res = client.post("/api/sandbox/execute", json={"code": "print(1)"})
+    assert res.status_code == 403
+
+
+def test_api_sandbox_execution(monkeypatch):
+    monkeypatch.setenv("LEARN_PYTHON_ENABLE_SANDBOX", "1")
     res = client.post("/api/sandbox/execute", json={"code": "val = 15 * 2\nprint('Computed:', val)"})
     assert res.status_code == 200
     data = res.json()
@@ -51,7 +58,8 @@ def test_api_sandbox_execution():
     assert data["variables"].get("val") == "30"
 
 
-def test_api_sandbox_security_guard():
+def test_api_sandbox_security_guard(monkeypatch):
+    monkeypatch.setenv("LEARN_PYTHON_ENABLE_SANDBOX", "1")
     res = client.post("/api/sandbox/execute", json={"code": "import os; os.system('ls')"})
     assert res.status_code == 400
     assert "prohibited" in res.json()["detail"]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -16,10 +17,9 @@ from pydantic import BaseModel, Field
 
 from src.internals.bytecode_inspector import disassemble_source
 from src.internals.concurrency_lab import run_cpu_benchmark, run_io_benchmark
-from src.internals.memory_model import get_gc_status, inspect_object, simulate_cyclic_garbage
+from src.internals.memory_model import get_gc_status, simulate_cyclic_garbage
 from src.runtime.event_loop import MicroEventLoop
 from src.runtime.metaprogramming import calculate_mro_c3
-from src.runtime.type_engine import Serializable, verify_structural_subtyping
 
 app = FastAPI(
     title="Learn Python Enterprise Platform",
@@ -30,7 +30,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,  # credentials cannot be combined with allow_origins=["*"]
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -111,8 +111,7 @@ def api_eventloop_demo() -> dict[str, Any]:
     loop.create_task(task_generator("Worker-B", 2), "Worker-B")
     loop.call_later(0.01, lambda: None)
 
-    summary = loop.run_until_complete(max_ticks=50)
-    return summary
+    return loop.run_until_complete(max_ticks=50)
 
 
 @app.get("/api/runtime/mro")
@@ -135,8 +134,19 @@ def api_mro_demo() -> dict[str, Any]:
     }
 
 
+SANDBOX_ENV = "LEARN_PYTHON_ENABLE_SANDBOX"
+
+
 @app.post("/api/sandbox/execute")
 def api_execute(req: CodeExecuteRequest) -> dict[str, Any]:
+    # exec() with a keyword blocklist is NOT a sandbox: getattr(), string
+    # concatenation or __subclasses__() walk straight past it. The endpoint is
+    # therefore off unless you opt in on your own machine.
+    if os.environ.get(SANDBOX_ENV) != "1":
+        raise HTTPException(
+            status_code=403,
+            detail=f"Sandbox disabled. Set {SANDBOX_ENV}=1 to enable it locally; never expose it publicly.",
+        )
     # Guard against destructive or network operations in sandbox
     forbidden = ["os.system", "subprocess", "shutil.rmtree", "__import__('os')", "open("]
     for word in forbidden:

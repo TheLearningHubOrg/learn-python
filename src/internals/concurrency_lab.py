@@ -6,7 +6,6 @@ import asyncio
 import concurrent.futures
 import time
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass

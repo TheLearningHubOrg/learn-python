@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import sys
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table

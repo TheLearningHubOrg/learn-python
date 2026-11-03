@@ -46,9 +46,9 @@ def calculate_deep_size(obj: Any, seen: set[int] | None = None) -> int:
     elif isinstance(obj, (list, tuple, set, frozenset)):
         size += sum(calculate_deep_size(item, seen) for item in obj)
     elif hasattr(obj, "__dict__"):
-        size += calculate_deep_size(getattr(obj, "__dict__"), seen)
+        size += calculate_deep_size(obj.__dict__, seen)
     elif hasattr(obj, "__slots__"):
-        slots = getattr(obj, "__slots__")
+        slots = obj.__slots__
         if isinstance(slots, str):
             slots = [slots]
         for slot in slots:

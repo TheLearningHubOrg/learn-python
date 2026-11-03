@@ -181,3 +181,15 @@ ENV/
 *.log
 .DS_Store
 Thumbs.db
+
+# Added from the learn-python standard template
+.ruff_cache/
+.ipynb_checkpoints/
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/tasks.json
+*.swp
+.env.*
+!.env.example

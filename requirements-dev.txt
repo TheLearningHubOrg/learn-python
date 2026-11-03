@@ -1,0 +1,7 @@
+# Test and lint tools. Install with: pip install -r requirements.txt -r requirements-dev.txt
+pytest==9.2.0
+pytest-asyncio==1.4.1.post1
+pytest-cov==7.1.0
+# Starlette's TestClient now prefers httpx2 and warns when it falls back to httpx.
+httpx2==2.16.0
+ruff==0.17.3

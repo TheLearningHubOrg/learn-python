@@ -45,8 +45,7 @@ class DIContainer:
                     continue
                 if param.annotation in self._services or param.annotation in self._factories:
                     kwargs[name] = self.resolve(param.annotation)
-            instance = service_type(**kwargs)
-            return instance
+            return service_type(**kwargs)
 
         raise KeyError(f"Service {service_type} has not been registered in container")
 

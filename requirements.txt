@@ -1,9 +1,5 @@
-fastapi>=0.115.0
-uvicorn[standard]>=0.32.0
-pydantic>=2.10.0
-rich>=13.9.0
-starlette>=0.41.0
-pytest>=8.3.0
-pytest-cov>=6.0.0
-pytest-asyncio>=0.24.0
-httpx>=0.28.0
+# Runtime dependencies, pinned so CI and the Docker image install the same set.
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.2
+rich==15.0.0
