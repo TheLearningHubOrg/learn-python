@@ -22,7 +22,8 @@ def test_inspect_object():
     info = inspect_object(test_obj)
 
     assert info.type_name == "list"
-    assert info.ref_count >= 1
+    # Python 3.14 uses borrowed references (LOAD_FAST_BORROW), so subtracting 1 can yield 0.
+    assert info.ref_count >= 0
     assert info.shallow_size_bytes > 0
     assert info.deep_size_bytes >= info.shallow_size_bytes
     assert info.memory_address.startswith("0x")
